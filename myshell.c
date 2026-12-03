@@ -5,4 +5,34 @@
 #include <sys/wait.h>
 #include "parser.h"
 
+#define SIZE 1024
 
+void mandatoExt(tcommand *mandato);
+
+int main(void){
+    char buffer [SIZE];
+    tline *linea;
+
+    printf("msh> ");
+    fflush(stdout);
+    while(fgets(buffer,SIZE,stdin) != NULL){
+        linea = tokenize(buffer);
+        if(linea!=NULL && linea -> ncommands > 0){
+            if(strcmp(linea -> commands[0].argv[0], "exit") == 0){
+                break; // ns si esto sera correcto pero es lo primero q se me ha ocurrido
+            }
+            else if(){} // es un mandato interno
+            else{} // es un mandato externo
+        }
+        printf("msh> ");
+        fflush(stdout);
+    }
+
+    return 0;
+}
+
+void mandatoExt(tcommand *mandato){
+    pid_t pid;
+
+    pid=fork();
+}
