@@ -34,5 +34,20 @@ int main(void){
 void mandatoExt(tcommand *mandato){
     pid_t pid;
 
-    pid=fork();
+    if(mandato -> filename == NULL){
+        fprintf(stderr, "No existe ese mandato");
+        return;
+    }
+    pid = fork();
+    if(pid < 0){
+        fprintf(stderr, "Error en el fork: %s",strerror(errno));
+    }
+    else if(pid == 0){
+        execv(mandato -> filename,argv)
+    }
+    else{
+        waitpid(pid, NULL, 0);
+        printf("El hijo termino");
+        return;
+    }
 }
