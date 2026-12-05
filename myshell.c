@@ -10,6 +10,8 @@
 #define SIZE 1024
 
 void mandatoExt(tline *linea);
+void mandatoCd(tline *linea);
+void mandatoUmask(tline *linea);
 
 int main(void){
     char buffer [SIZE];
@@ -21,9 +23,15 @@ int main(void){
         linea = tokenize(buffer);
         if(linea != NULL && linea -> ncommands > 0){
             if(strcmp(linea -> commands[0].argv[0], "exit") == 0){
-                break; // si el usuario ejecuta exit salimos del programa
+                break; // si el usuario ejecuta exit salimos del programa de manera ordenada
             }
-            else{
+            else if(strcmp(linea -> commands[0].argv[0], "cd") == 0){
+                mandatoCd(linea);
+            }
+            else if(strcmp(linea -> commands[0].argv[0], "umask") == 0){
+                mandatoUmask(linea);
+            }
+            else{//en caso de que no sea un mandato interno
                 mandatoExt(linea);
             }
         }
