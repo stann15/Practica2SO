@@ -74,7 +74,15 @@ void mandatoExt(tline *linea){
         }
         pid = fork();
         if(pid < 0){ // ha habido un error al crear el hijo
-            fprintf(stderr,"Error en el fork: %s\n",strerror(errno));
+            fprintf(stderr,"Ha habido un error en el fork\n");
+            if(anterior!=-1){//la pipe previa estaba abierta
+                close(anterior);//cerramos esa pipe
+            }
+            if(i<linea->ncommands-1){//si en el mandato actual habia pipe cerramos los dos extremos 
+                close(tubo[0]);
+                close(tubo[1]);
+            }
+            break;
         }
         else if(pid == 0){
             if(linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada
