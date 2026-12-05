@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include "parser.h"
+#include <sys/stat.h>
 
 #define SIZE 1024
 
@@ -139,7 +140,7 @@ void mandatoExt(tline *linea){
         }
     }
     for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
-        waitpid(pids[i], NULL, 0);//
+        waitpid(pids[i-1], NULL, 0);//
     }
     free(pids);//liberamos la memoria de los pids reservada 
 }
