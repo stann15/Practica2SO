@@ -45,6 +45,10 @@ int main(void){
 void mandatoExt(tline *linea){
     pid_t pid;
     int fd;
+    pid_t *pids;
+    int tubo[2];//extremo de lectura y extremo escritura
+    int anterior;
+    int i;// lo usamos para recorrer
 
     if(linea -> commands[0].filename == NULL){ // el mandato no existe
         fprintf(stderr,"%s: No se encuentra el mandato\n",linea -> commands[0].argv[0]);
