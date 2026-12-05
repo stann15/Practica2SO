@@ -50,51 +50,70 @@ void mandatoExt(tline *linea){
     int anterior;
     int i;// lo usamos para recorrer
 
-    if(linea -> commands[0].filename == NULL){ // el mandato no existe
-        fprintf(stderr,"%s: No se encuentra el mandato\n",linea -> commands[0].argv[0]);
+    for(i = 0; i < linea -> ncommands; i++){//vamos recorriendo todos los mandatos para ver si existen
+        if(linea -> commands[i].filename == NULL){ // el mandato no existe
+            fprintf(stderr,"%s: No se encuentra el mandato\n",linea -> commands[i].argv[0]);
+            return;
+        }
+    }
+    pids = (pid_t *) malloc(linea -> ncommands * sizeof(pid_t));//reservamos el hueco para guardar los pids de los hijos
+    if(pids == NULL){
+        fprintf(stderr,"Error de memoria\n");//si ha ahbido un error de al reservar memoria
         return;
     }
-    pid = fork();
-    if(pid < 0){ // ha habido un error al crear el hijo
-        fprintf(stderr,"Error en el fork: %s\n",strerror(errno));
-    }
-    else if(pid == 0){ 
-        if(linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada
-            fd = open(linea -> redirect_input, O_RDONLY);
-            if(fd == -1){ // ha habido un error abriendo el fichero
-                fprintf(stderr,"%s: Error. %s\n",linea -> redirect_input, strerror(errno));
-                exit(1);
+    anterior = -1; // el primer mandato no tiene tuberia anterior
+    for(i = 0; i < linea -> ncommands; i++){
+        if(i < linea -> ncommands - 1){ //si no es el ultimo creamos la tuberia hacia el siguiente
+            if(pipe(tubo) == -1){
+                fprintf(stderr,"Ha ocurrido un error en el pipe\n");
+                if(anterior != -1){//si existe una tuberia conectante en el extremo la cerramos
+                    close(anterior);
+                }
+                break;
             }
-            dup2(fd, 0); //redirigimos la lectura
-            close(fd);
         }
-        if(linea -> redirect_output != NULL){ // hay un fichero al que dirige la salida
-            fd = open(linea -> redirect_output, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-            if(fd == -1){
-                fprintf(stderr,"%s: Error. %s\n",linea -> redirect_output, strerror(errno));
-                exit(1);
+        pid = fork();
+        if(pid < 0){ // ha habido un error al crear el hijo
+            fprintf(stderr,"Error en el fork: %s\n",strerror(errno));
+        }
+        else if(pid == 0){
+            if(linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada
+                fd = open(linea -> redirect_input, O_RDONLY);
+                if(fd == -1){ // ha habido un error abriendo el fichero
+                    fprintf(stderr,"%s: Error. %s\n",linea -> redirect_input, strerror(errno));
+                    exit(1);
+                }
+                dup2(fd, 0); //redirigimos la lectura
+                close(fd);
             }
-            dup2(fd, 1); //redirigimos la salida
-            close(fd);
-        }
-        if(linea -> redirect_error != NULL){ // hay un fichero al que dirige el error
-            fd = open(linea -> redirect_error, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-            if(fd == -1){
-                fprintf(stderr,"%s: Error. %s\n",linea -> redirect_error, strerror(errno));
-                exit(1);
+            if(linea -> redirect_output != NULL){ // hay un fichero al que dirige la salida
+                fd = open(linea -> redirect_output, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                if(fd == -1){
+                    fprintf(stderr,"%s: Error. %s\n",linea -> redirect_output, strerror(errno));
+                    exit(1);
+                }
+                dup2(fd, 1); //redirigimos la salida
+                close(fd);
             }
-            dup2(fd, 2); //redirigimos el error
-            close(fd);
+            if(linea -> redirect_error != NULL){ // hay un fichero al que dirige el error
+                fd = open(linea -> redirect_error, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                if(fd == -1){
+                    fprintf(stderr,"%s: Error. %s\n",linea -> redirect_error, strerror(errno));
+                    exit(1);
+                }
+                dup2(fd, 2); //redirigimos el error
+                close(fd);
+            }
+            execv(linea -> commands[0].filename, linea -> commands[0].argv);
+            fprintf(stderr,"Error: %s\n",strerror(errno));
+            exit(1);
         }
-        execv(linea -> commands[0].filename, linea -> commands[0].argv);
-        fprintf(stderr,"Error: %s\n",strerror(errno));
-        exit(1);
-    }
-    else{
-        waitpid(pid, NULL, 0);
+        else{
+            waitpid(pid, NULL, 0);
+        }
     }
 }
-//MANDATOS INTERNOS 
+//MANDATOS INTERNOS
 void mandatoCd(tline *linea){
     char *ruta;//donde vamos a ser redirigidos
     char actual[SIZE];// ruta del directorio actual
@@ -106,10 +125,10 @@ void mandatoCd(tline *linea){
     switch(linea->commands[0].argc){
         case 1://si solo han metido cd redirige a la carpeta HOME
             ruta = getenv("HOME");
-            if(ruta == NULL){//miramos si ruta existe 
+            if(ruta == NULL){//miramos si ruta existe
                 fprintf(stderr, "La ruta de HOME no existe\n");
                 return;
-            }    
+            }
             break;
         case 2://si tiene cd y algo mas lo guardamos en ruta
             ruta = linea->commands[0].argv[1];
@@ -128,7 +147,7 @@ void mandatoCd(tline *linea){
 }
 
 void mandatoUmask(tline *linea){
-    mode_t mascara;//la mascar en si 
+    mode_t mascara;//la mascar en si
     long valor;//cifra octal
     int i;
 
@@ -140,9 +159,9 @@ void mandatoUmask(tline *linea){
         case 1://si solo pone mask es la mascara actual
             mascara = umask(0);//como umask devuelve la de antes, la ponemos a 0 para que nos de la anterior
             umask(mascara);
-            printf("%04o\n", mascara);//imprime en octal la mascara 
+            printf("%04o\n", mascara);//imprime en octal la mascara
             break;
-        case 2://cambiamos el umask al numero del segundo argumento 
+        case 2://cambiamos el umask al numero del segundo argumento
             valor = 0;//pasamos de texto a octal
             for(i = 0; linea->commands[0].argv[1][i] != '\0'; i++){
                 if(linea->commands[0].argv[1][i] < '0' || linea->commands[0].argv[1][i] > '7'){
