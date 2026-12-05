@@ -23,8 +23,9 @@ int main(void){
             if(strcmp(linea -> commands[0].argv[0], "exit") == 0){
                 break; // si el usuario ejecuta exit salimos del programa
             }
-            else if(){} // es un mandato interno
-            else{} // es un mandato externo
+            else{
+                mandatoExt(linea);
+            }
         }
         printf("msh> ");
         fflush(stdout);
