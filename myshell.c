@@ -90,7 +90,7 @@ void mandatoExt(tline *linea){
         waitpid(pid, NULL, 0);
     }
 }
-//-------------------------------------MANDATOS INTERNOS----------------------------------------------------------------------------------
+//MANDATOS INTERNOS 
 void mandatoCd(tline *linea){
     char *ruta;//donde vamos a ser redirigidos
     char actual[SIZE];// ruta del directorio actual
