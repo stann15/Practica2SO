@@ -22,9 +22,10 @@ int main(void){
             if(strcmp(linea -> commands[0].argv[0], "exit") == 0){
                 break; // ns si esto sera correcto pero es lo primero q se me ha ocurrido
             }
-            else if(){} // es un mandato interno
-            else{} // es un mandato externo
-        }
+            else{
+                mandatoExt(&linea->commands[0]);
+            }
+        }    
         printf("msh> ");
         fflush(stdout);
     }
@@ -44,7 +45,9 @@ void mandatoExt(tcommand *mandato){
         fprintf(stderr, "Error en el fork: %s",strerror(errno));
     }
     else if(pid == 0){
-        execv(mandato -> filename,argv)
+        execv(mandato->filename, mandato->argv);
+        fprintf(stderr, "Error en el exec: %s\n", strerror(errno));
+        exit(1);
     }
     else{
         waitpid(pid, NULL, 0);
