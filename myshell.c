@@ -21,7 +21,7 @@ int main(void){
     fflush(stdout);
     while(fgets(buffer,SIZE,stdin) != NULL){
         linea = tokenize(buffer);
-        if(linea != NULL && linea -> ncommands > 0){
+        if(linea != NULL && linea -> ncommands > 0){//si es exit,cd,umask entra en el si no es un mandato externo
             if(strcmp(linea -> commands[0].argv[0], "exit") == 0){
                 break; // si el usuario ejecuta exit salimos del programa de manera ordenada
             }
@@ -88,5 +88,37 @@ void mandatoExt(tline *linea){
     }
     else{
         waitpid(pid, NULL, 0);
+    }
+}
+
+void mandatoCd(tline *linea){
+    char *ruta;//donde vamos a ser redirigidos
+    char actual[SIZE];// ruta del directorio actual
+
+    if(linea->ncommands>1){//el mandato cd no puede ir con pipes, vuelve con el return
+        fprintf(stderr,"cd no puedo ir con pipes\n");
+        return;
+    }
+    switch(linea->commands[0].argc){
+        case 1://si solo han metido cd redirige a la carpeta HOME
+            ruta = getenv("HOME");
+            if(ruta == NULL){//miramos si ruta existe 
+                fprintf(stderr, "La ruta de HOME no existe\n");
+                return;
+            }    
+            break;
+        case 2://si tiene cd y algo mas lo guardamos en ruta
+            ruta = linea->commands[0].argv[1];
+            break;
+        default:
+            fprintf(stderr,"no pueden haber más de 2 argumentos\n");//no pueden haber mas de dos argumentos
+            return;
+    }
+    if(chdir(ruta) == -1){//intentamos cambiar el directorio
+        fprintf(stderr, "%s: Error. %s\n", ruta, strerror(errno));//si nos ha dado fallo, escribimos el directorio y el motivo del fallo
+        return;
+    }
+    if(getcwd(actual, SIZE) != NULL){//guardamos en actual la ruta absolutaa del mismo directorio
+        printf("%s\n", actual);//mostramos el directorio
     }
 }
