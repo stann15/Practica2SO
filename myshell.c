@@ -74,18 +74,18 @@ void mandatoExt(tline *linea){
         }
         pid = fork();
         if(pid < 0){ // ha habido un error al crear el hijo
-            fprintf(stderr,"Ha habido un error en el fork\n");
-            if(anterior!=-1){//la pipe previa estaba abierta
-                close(anterior);//cerramos esa pipe
-            }
-            if(i<linea->ncommands-1){//si en el mandato actual habia pipe cerramos los dos extremos 
+            fprintf(stderr,"Error en el fork: %s\n",strerror(errno));
+            if(anterior != -1){//*
+                close(anterior);//*
+            }//*
+            if(i < linea -> ncommands - 1){
                 close(tubo[0]);
                 close(tubo[1]);
             }
             break;
         }
         else if(pid == 0){
-            if(linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada
+            if(i == 0 && linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada //*
                 fd = open(linea -> redirect_input, O_RDONLY);
                 if(fd == -1){ // ha habido un error abriendo el fichero
                     fprintf(stderr,"%s: Error. %s\n",linea -> redirect_input, strerror(errno));
@@ -94,32 +94,54 @@ void mandatoExt(tline *linea){
                 dup2(fd, 0); //redirigimos la lectura
                 close(fd);
             }
-            if(linea -> redirect_output != NULL){ // hay un fichero al que dirige la salida
-                fd = open(linea -> redirect_output, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-                if(fd == -1){
-                    fprintf(stderr,"%s: Error. %s\n",linea -> redirect_output, strerror(errno));
-                    exit(1);
+            if(anterior != -1){//
+                dup2(anterior, 0);
+                close(anterior);
+            }//*
+            if(i < linea -> ncommands - 1){//
+                dup2(tubo[1], 1);
+                close(tubo[0]);
+                close(tubo[1]);
+            }//*
+            else{//*
+                if(linea -> redirect_output != NULL){ // hay un fichero al que dirige la salida
+                    fd = open(linea -> redirect_output, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                    if(fd == -1){
+                        fprintf(stderr,"%s: Error. %s\n",linea -> redirect_output, strerror(errno));
+                        exit(1);
+                    }
+                    dup2(fd, 1); //redirigimos la salida
+                    close(fd);
                 }
-                dup2(fd, 1); //redirigimos la salida
-                close(fd);
-            }
-            if(linea -> redirect_error != NULL){ // hay un fichero al que dirige el error
-                fd = open(linea -> redirect_error, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-                if(fd == -1){
-                    fprintf(stderr,"%s: Error. %s\n",linea -> redirect_error, strerror(errno));
-                    exit(1);
+                if(linea -> redirect_error != NULL){ // hay un fichero al que dirige el error
+                    fd = open(linea -> redirect_error, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                    if(fd == -1){
+                        fprintf(stderr,"%s: Error. %s\n",linea -> redirect_error, strerror(errno));
+                        exit(1);
+                    }
+                    dup2(fd, 2); //redirigimos el error
+                    close(fd);
                 }
-                dup2(fd, 2); //redirigimos el error
-                close(fd);
-            }
-            execv(linea -> commands[0].filename, linea -> commands[0].argv);
+            }//*
+            execv(linea -> commands[i].filename, linea -> commands[i].argv);//
             fprintf(stderr,"Error: %s\n",strerror(errno));
             exit(1);
         }
         else{
-            waitpid(pid, NULL, 0);
+            pids[i] = pid;//
+            if(anterior != -1){
+                close(anterior);
+            }//*
+            if(i < linea -> ncommands - 1){
+                close(tubo[1]);
+                anterior = tubo[0];
+            }//*
         }
     }
+    for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
+        waitpid(pids[i], NULL, 0);//
+    }
+    free(pids);//liberamos la memoria de los pids reservada 
 }
 //MANDATOS INTERNOS
 void mandatoCd(tline *linea){
