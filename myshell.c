@@ -90,7 +90,7 @@ void mandatoExt(tline *linea){
         waitpid(pid, NULL, 0);
     }
 }
-
+//-------------------------------------MANDATOS INTERNOS----------------------------------------------------------------------------------
 void mandatoCd(tline *linea){
     char *ruta;//donde vamos a ser redirigidos
     char actual[SIZE];// ruta del directorio actual
@@ -120,5 +120,41 @@ void mandatoCd(tline *linea){
     }
     if(getcwd(actual, SIZE) != NULL){//guardamos en actual la ruta absolutaa del mismo directorio
         printf("%s\n", actual);//mostramos el directorio
+    }
+}
+
+void mandatoUmask(tline *linea){
+    mode_t mascara;//la mascar en si 
+    long valor;//cifra octal
+    int i;
+
+    if(linea->ncommands>1){//no pueden haber pipes, y las pipes se dan cuando hay mas de un argumento
+        fprintf(stderr,"umask: No se puede usar con pipes\n");
+        return;
+    }
+    switch(linea->commands[0].argc){
+        case 1://si solo pone mask es la mascara actual
+            mascara = umask(0);//como umask devuelve la de antes, la ponemos a 0 para que nos de la anterior
+            umask(mascara);
+            printf("%04o\n", mascara);//imprime en octal la mascara 
+            break;
+        case 2://cambiamos el umask al numero del segundo argumento 
+            valor = 0;//pasamos de texto a octal
+            for(i = 0; linea->commands[0].argv[1][i] != '\0'; i++){
+                if(linea->commands[0].argv[1][i] < '0' || linea->commands[0].argv[1][i] > '7'){
+                    fprintf(stderr,"No es un numero octal valido\n");
+                    return;
+                }
+                valor = valor * 8 + (linea->commands[0].argv[1][i] - '0');//construimos el número octal
+                if(valor > 0777){//miramos que no se pase del máximo permisos
+                    fprintf(stderr,"No es un número octal válido\n");
+                    return;
+                }
+            }
+            umask(valor);//actualizamos el nuevo umask
+            break;
+        default:
+            fprintf(stderr,"No pueden haber tantos argumentos\n");//no pueden haber mas de dos argumentos con umask
+            return;
     }
 }
