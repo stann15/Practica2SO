@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include "parser.h"
 #include <sys/stat.h>
+#include <signal.h>//include para el ctrl C
 
 #define SIZE 1024
 
