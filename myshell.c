@@ -220,11 +220,11 @@ void mandatoUmask(tline *linea){
             return;
     }
 }
-void directorSenal(int sig){//NUEVO
-    (void) sig;//NUEVO
-    printf("\n");//NUEVO
-    if(flagFg == 0){//NUEVO
-        printf("msh> ");//NUEVO
+void directorSenal(int sig){//
+    (void) sig;//
+    printf("\n");//
+    if(flagFg == 0){//
+        printf("msh> ");//
     }//NUEVO
     fflush(stdout);//NUEVO
 }
