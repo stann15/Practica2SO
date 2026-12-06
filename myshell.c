@@ -20,7 +20,8 @@ void mandatoUmask(tline *linea);
 int main(void){
     char buffer [SIZE];
     tline *linea;
-    signal(SIGINT,directorSenal);
+    signal(SIGINT,directorSenal);//
+    signal(SIGINTSP,directorSenal);//
     printf("msh> ");
     fflush(stdout);
     while(fgets(buffer,SIZE,stdin) != NULL){
@@ -91,6 +92,7 @@ void mandatoExt(tline *linea){
         }
         else if(pid == 0){
             signal(SIGINT,SIG_DFL);//
+            signal(SIGTSTP,SIG_DFL);//
             if(i == 0 && linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada //*
                 fd = open(linea -> redirect_input, O_RDONLY);
                 if(fd == -1){ // ha habido un error abriendo el fichero
@@ -145,7 +147,7 @@ void mandatoExt(tline *linea){
         }
     }
     for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
-        waitpid(pids[i-1], NULL, 0);//
+        waitpid(pids[i-1], NULL, WUNTRACED);//
     }
     flagFg=0;//
     free(pids);//liberamos la memoria de los pids reservada 
