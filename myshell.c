@@ -21,7 +21,7 @@ int main(void){
     char buffer [SIZE];
     tline *linea;
     signal(SIGINT,directorSenal);//
-    signal(SIGINTSP,directorSenal);//
+    signal(SIGTSTP,directorSenal);//
     printf("msh> ");
     fflush(stdout);
     while(fgets(buffer,SIZE,stdin) != NULL){
