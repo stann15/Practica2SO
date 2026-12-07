@@ -32,6 +32,7 @@ void mandatoExt(tline *linea, char *texto);
 void mandatoCd(tline *linea);
 void mandatoUmask(tline *linea);
 void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
+void revisarTrabajos();
 
 int main(void){
     char buffer [SIZE];
@@ -61,6 +62,7 @@ int main(void){
                 mandatoExt(linea,buffer);
             }
         }
+        revisarTrabajos();
         printf("msh> ");
         fflush(stdout);
     }
@@ -289,4 +291,29 @@ void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado){
     trabajos[contadorTrabajos].estado = estado;
     contadorTrabajos++;
     siguienteId++;
+}
+
+void revisarTrabajos(){
+    int i;
+    int j;
+    for(i = 0; i < contadorTrabajos; i++){
+        for(j=0; j < trabajos[i].numPids; j++){
+            if(trabajos[i].pids[j] != 0){
+                if(waitpid(trabajos[i].pids[j], NULL, WNOHANG) == trabajos[i].pids[j]){
+                    trabajos[i].pids[j] = 0;
+                    trabajos[i].vivos--;
+                }
+            }
+        }
+        if(trabajos[i].vivos == 0){
+            printf("[%d] Terminado: %s\n", trabajos[i].id, trabajos[i].texto);
+            free(trabajos[i].pids);
+            free(trabajos[i].texto);
+            for(j = i; j < contadorTrabajos - 1; j++){
+                trabajos[j] = trabajos[j + 1];
+            }
+            contadorTrabajos--;
+            i--;
+        }
+    }
 }
