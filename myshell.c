@@ -85,6 +85,9 @@ void mandatoExt(tline *linea, char *texto){
     int tubo[2];//extremo de lectura y extremo escritura
     int anterior;
     int i;// lo usamos para recorrer
+    int estado;
+    int parado; // 1 si se hace ctr+z
+    int numProcesos;
 
     for(i = 0; i < linea -> ncommands; i++){//vamos recorriendo todos los mandatos para ver si existen
         if(linea -> commands[i].filename == NULL){ // el mandato no existe
@@ -195,11 +198,25 @@ void mandatoExt(tline *linea, char *texto){
         }
     }
     else{
+        numProcesos = i;
+        parado = 0;
         for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
-            waitpid(pids[i-1], NULL, WUNTRACED);//
+            waitpid(pids[i-1], &estado, WUNTRACED);
+            if(WIFSTOPPED(estado)){
+                parado = 1;
+            }
+            else{
+                pids[i - 1] = 0; 
+            }
         }
         flagFg = 0;//
-        free(pids);//liberamos la memoria de los pids reservada 
+        if(parado){
+            anadirTrabajo(pids, numProcesos, texto, PARADO);
+            printf("[%d] Parado %s\n", trabajos[contadorTrabajos - 1].id, texto);
+        }
+        else{
+            free(pids);//liberamos la memoria de los pids reservada 
+        }
     }
 }
 //MANDATOS INTERNOS
