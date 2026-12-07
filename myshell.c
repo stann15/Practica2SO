@@ -31,6 +31,7 @@ void directorSenal(int sig);
 void mandatoExt(tline *linea, char *texto);
 void mandatoCd(tline *linea);
 void mandatoUmask(tline *linea);
+void mandatoJobs(tline *linea);
 void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
 void revisarTrabajos();
 
@@ -38,6 +39,7 @@ int main(void){
     char buffer [SIZE];
     tline *linea;
     size_t len;
+    int i;
     signal(SIGINT,directorSenal);//
     signal(SIGTSTP,directorSenal);//
     printf("msh> ");
@@ -58,6 +60,9 @@ int main(void){
             else if(strcmp(linea -> commands[0].argv[0], "umask") == 0){
                 mandatoUmask(linea);
             }
+            else if(strcmp(linea -> commands[0].argv[0], "jobs") == 0){
+                mandatoJobs(linea);
+            }
             else{//en caso de que no sea un mandato interno
                 mandatoExt(linea,buffer);
             }
@@ -66,7 +71,10 @@ int main(void){
         printf("msh> ");
         fflush(stdout);
     }
-
+    for(i = 0; i < contadorTrabajos; i++){
+        free(trabajos[i].pids);
+        free(trabajos[i].texto);
+    }
     return 0;
 }
 
@@ -188,7 +196,7 @@ void mandatoExt(tline *linea, char *texto){
     }
     else{
         for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
-        waitpid(pids[i-1], NULL, WUNTRACED);//
+            waitpid(pids[i-1], NULL, WUNTRACED);//
         }
         flagFg = 0;//
         free(pids);//liberamos la memoria de los pids reservada 
@@ -260,6 +268,36 @@ void mandatoUmask(tline *linea){
         default:
             fprintf(stderr,"No pueden haber tantos argumentos\n");//no pueden haber mas de dos argumentos con umask
             return;
+    }
+}
+
+void mandatoJobs(tline *linea){
+    int i;
+    char *estado;
+    char *marca;
+    
+    if(linea->ncommands > 1){//el mandato jobs no puede ir con pipes, vuelve con el return
+        fprintf(stderr,"jobs no puedo ir con pipes\n");
+        return;
+    }
+    revisarTrabajos();
+    for(i = 0; i < contadorTrabajos; i++){
+        if(trabajos[i].estado == ACTIVO){
+            estado = "Activo";
+        }
+        else{
+            estado = "Parado";
+        }
+        if(i == contadorTrabajos - 1){
+            marca = "+";
+        }
+        else if (i == contadorTrabajos - 2){
+            marca = "-";
+        }
+        else{
+            marca = " ";
+        }
+        printf("[%d]%s  %s   %s\n", trabajos[i].id, marca, estado, trabajos[i].texto);
     }
 }
 
