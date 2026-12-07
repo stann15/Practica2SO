@@ -28,7 +28,7 @@ int siguienteId = 1;
 int flagFg = 0;//como se usa en varios sitios tiene que ser global  
 
 void directorSenal(int sig);
-void mandatoExt(tline *linea);
+void mandatoExt(tline *linea, char *texto);
 void mandatoCd(tline *linea);
 void mandatoUmask(tline *linea);
 void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
@@ -36,11 +36,16 @@ void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
 int main(void){
     char buffer [SIZE];
     tline *linea;
+    size_t len;
     signal(SIGINT,directorSenal);//
     signal(SIGTSTP,directorSenal);//
     printf("msh> ");
     fflush(stdout);
     while(fgets(buffer,SIZE,stdin) != NULL){
+        len = strlen(buffer);//cuenta los carácteres de la línea que hemos recibido por medio de fgets 
+        if (len > 0 && buffer[len - 1] == '\n') {
+            buffer[len - 1]='\0';
+        }
         linea = tokenize(buffer);
         if(linea != NULL && linea -> ncommands > 0){//si es exit,cd,umask entra en el si no es un mandato externo
             if(strcmp(linea -> commands[0].argv[0], "exit") == 0){
@@ -53,7 +58,7 @@ int main(void){
                 mandatoUmask(linea);
             }
             else{//en caso de que no sea un mandato interno
-                mandatoExt(linea);
+                mandatoExt(linea,buffer);
             }
         }
         printf("msh> ");
@@ -63,7 +68,7 @@ int main(void){
     return 0;
 }
 
-void mandatoExt(tline *linea){
+void mandatoExt(tline *linea, char *texto){
     pid_t pid;
     int fd;
     pid_t *pids;
@@ -82,7 +87,9 @@ void mandatoExt(tline *linea){
         fprintf(stderr,"Error de memoria\n");//si ha ahbido un error de al reservar memoria
         return;
     }
-    flagFg=1;
+    if(linea -> background == 0){
+           flagFg = 1;
+    }
     anterior = -1; // el primer mandato no tiene tuberia anterior
     for(i = 0; i < linea -> ncommands; i++){
         if(i < linea -> ncommands - 1){ //si no es el ultimo creamos la tuberia hacia el siguiente
@@ -107,8 +114,14 @@ void mandatoExt(tline *linea){
             break;
         }
         else if(pid == 0){
-            signal(SIGINT,SIG_DFL);//
-            signal(SIGTSTP,SIG_DFL);//
+            if(linea -> background){
+                signal(SIGINT,SIG_IGN);//
+                signal(SIGTSTP,SIG_IGN);//
+            }
+            else{
+                signal(SIGINT,SIG_DFL);//
+                signal(SIGTSTP,SIG_DFL);//
+            }
             if(i == 0 && linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada //*
                 fd = open(linea -> redirect_input, O_RDONLY);
                 if(fd == -1){ // ha habido un error abriendo el fichero
@@ -162,18 +175,29 @@ void mandatoExt(tline *linea){
             }//*
         }
     }
-    for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
-        waitpid(pids[i-1], NULL, WUNTRACED);//
+    if(linea -> background){
+        if(i >0){
+            printf("[%d]\n",pids[i - 1]);
+            anadirTrabajo(pids, i , texto, ACTIVO);
+        }
+        else{
+            free(pids);
+        }
     }
-    flagFg=0;//
-    free(pids);//liberamos la memoria de los pids reservada 
+    else{
+        for(; i > 0; i--){//esperamos a todos los hijos para que ninguno se quede zombie por ahi 
+        waitpid(pids[i-1], NULL, WUNTRACED);//
+        }
+        flagFg = 0;//
+        free(pids);//liberamos la memoria de los pids reservada 
+    }
 }
 //MANDATOS INTERNOS
 void mandatoCd(tline *linea){
     char *ruta;//donde vamos a ser redirigidos
     char actual[SIZE];// ruta del directorio actual
 
-    if(linea->ncommands>1){//el mandato cd no puede ir con pipes, vuelve con el return
+    if(linea->ncommands > 1){//el mandato cd no puede ir con pipes, vuelve con el return
         fprintf(stderr,"cd no puedo ir con pipes\n");
         return;
     }
