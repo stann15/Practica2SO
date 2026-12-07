@@ -10,12 +10,28 @@
 #include <signal.h>//include para el ctrl C
 
 #define SIZE 1024
-int flagFg=0;//como se usa en varios sitios tiene que ser global  
+#define MAXTRABAJOS 32
+#define ACTIVO 1
+#define PARADO 0
+
+typedef struct{
+    int id;
+    pid_t *pids;
+    int numPids;
+    int vivos;
+    char *texto;
+    int estado;
+} tTrabajo;
+tTrabajo trabajos[MAXTRABAJOS];
+int contadorTrabajos = 0;
+int siguienteId = 1;
+int flagFg = 0;//como se usa en varios sitios tiene que ser global  
 
 void directorSenal(int sig);
 void mandatoExt(tline *linea);
 void mandatoCd(tline *linea);
 void mandatoUmask(tline *linea);
+void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
 
 int main(void){
     char buffer [SIZE];
@@ -220,6 +236,7 @@ void mandatoUmask(tline *linea){
             return;
     }
 }
+
 void directorSenal(int sig){//
     (void) sig;//
     printf("\n");//
@@ -227,4 +244,25 @@ void directorSenal(int sig){//
         printf("msh> ");//
     }//NUEVO
     fflush(stdout);//NUEVO
+}
+
+void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado){
+    if(contadorTrabajos == MAXTRABAJOS){
+        fprintf(stderr,"No se pueden guardar más trabajos\n");
+        free(pids);
+        return;
+    }
+    trabajos[contadorTrabajos].texto = strdup(texto);
+    if(trabajos[contadorTrabajos].texto == NULL){
+        fprintf(stderr,"Error de memoria: %s\n",strerror(errno));
+        free(pids);
+        return;
+    }
+    trabajos[contadorTrabajos].id = siguienteId;
+    trabajos[contadorTrabajos].pids = pids;
+    trabajos[contadorTrabajos].numPids = numPids;
+    trabajos[contadorTrabajos].vivos = numPids;
+    trabajos[contadorTrabajos].estado = estado;
+    contadorTrabajos++;
+    siguienteId++;
 }
