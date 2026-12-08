@@ -393,7 +393,12 @@ void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado){
     trabajos[contadorTrabajos].id = siguienteId;
     trabajos[contadorTrabajos].pids = pids;
     trabajos[contadorTrabajos].numPids = numPids;
-    trabajos[contadorTrabajos].vivos = numPids;
+    trabajos[contadorTrabajos].vivos = 0;
+    for(j = 0; j < numPids; j++){//contamos solo los procesos que siguen vivos
+        if(pids[j] != 0){
+            trabajos[contadorTrabajos].vivos++;
+        }
+    }
     trabajos[contadorTrabajos].estado = estado;
     contadorTrabajos++;
     siguienteId++;
