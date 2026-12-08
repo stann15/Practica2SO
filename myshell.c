@@ -32,6 +32,7 @@ void mandatoExt(tline *linea, char *texto);
 void mandatoCd(tline *linea);
 void mandatoUmask(tline *linea);
 void mandatoJobs(tline *linea);
+void mandatoBg(tline *linea);
 void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
 void revisarTrabajos();
 
@@ -62,6 +63,9 @@ int main(void){
             }
             else if(strcmp(linea -> commands[0].argv[0], "jobs") == 0){
                 mandatoJobs(linea);
+            }
+            else if(strcmp(linea -> commands[0].argv[0], "bg") == 0){
+                mandatoBg(linea);
             }
             else{//en caso de que no sea un mandato interno
                 mandatoExt(linea,buffer);
@@ -317,6 +321,33 @@ void mandatoJobs(tline *linea){
         printf("[%d]%s  %s   %s\n", trabajos[i].id, marca, estado, trabajos[i].texto);
     }
 }
+
+void mandatoBg(tline *linea){
+    int i, j;
+    int pos = -1; // posicion donde esta el siguiente trabajo
+    int id;  // numero d trabajo que indica el usuario
+
+    if(linea->ncommands > 1){//el mandato bg no puede ir con pipes, vuelve con el return
+        fprintf(stderr,"bg no puedo ir con pipes\n");
+        return;
+    }
+    if(linea -> commands[0].argc == 1){
+        for(i = contadorTrabajos - 1; i >= 0 && pos == -1; i--){
+            if(trabajos[i].estado == PARADO){
+                pos = i;
+            }
+        }
+    }
+    else if(linea -> commands[0].argc == 2){
+        id = atoi(linea -> commands[0].argv[1]);
+        for(i = 0; i < contadorTrabajos && pos == -1; i++){
+            if(trabajos[i].id == id){
+                pos = i;
+            }
+        }
+    }
+}
+
 
 void directorSenal(int sig){//
     (void) sig;//
