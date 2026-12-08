@@ -324,13 +324,14 @@ void mandatoJobs(tline *linea){
 
 void mandatoBg(tline *linea){
     int i, j;
-    int pos = -1; // posicion donde esta el siguiente trabajo
+    int pos = -1; // posicion del trabajo que se va a reanudar
     int id;  // numero d trabajo que indica el usuario
 
     if(linea->ncommands > 1){//el mandato bg no puede ir con pipes, vuelve con el return
         fprintf(stderr,"bg no puedo ir con pipes\n");
         return;
     }
+    revisarTrabajos();
     if(linea -> commands[0].argc == 1){
         for(i = contadorTrabajos - 1; i >= 0 && pos == -1; i--){
             if(trabajos[i].estado == PARADO){
@@ -346,6 +347,25 @@ void mandatoBg(tline *linea){
             }
         }
     }
+    else{
+        fprintf(stderr,"El mandato bg tiene demasiados argumentos\n");
+        return;
+    }
+    if(pos == -1){
+        fprintf(stderr,"No hay ningún trabajo a reanudar\n");
+        return;
+    }
+    if(trabajos[pos].estado != PARADO){
+        fprintf(stderr,"El trabajo %d ya esta ejecutándose\n",trabajos[pos].id);
+        return;
+    }
+    for(j = 0; j < trabajos[pos].numPids; j++){
+        if(trabajos[pos].pids[j] != 0){
+            kill(trabajos[pos].pids[j], SIGCONT); // reanudamos los q siguen vivos
+        }
+    }
+    trabajos[pos].estado = ACTIVO;
+    printf("[%d] %s\n", trabajos[pos].id, trabajos[pos].texto);
 }
 
 
