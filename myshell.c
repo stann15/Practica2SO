@@ -379,6 +379,7 @@ void directorSenal(int sig){//
 }
 
 void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado){
+    int j;
     if(contadorTrabajos == MAXTRABAJOS){
         fprintf(stderr,"No se pueden guardar más trabajos\n");
         free(pids);
