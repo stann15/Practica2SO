@@ -102,7 +102,7 @@ void mandatoExt(tline *linea, char *texto){
     pids = (pid_t *) malloc(linea -> ncommands * sizeof(pid_t));//reservamos el hueco para guardar los pids de los hijos
     if(pids == NULL){
         fprintf(stderr,"Error de memoria\n");//si ha ahbido un error de al reservar memoria
-        return;
+        exit(1);//erro irrecuperable
     }
     if(linea -> background == 0){
            flagFg = 1;
@@ -112,23 +112,13 @@ void mandatoExt(tline *linea, char *texto){
         if(i < linea -> ncommands - 1){ //si no es el ultimo creamos la tuberia hacia el siguiente
             if(pipe(tubo) == -1){
                 fprintf(stderr,"Ha ocurrido un error en el pipe\n");
-                if(anterior != -1){//si existe una tuberia conectante en el extremo la cerramos
-                    close(anterior);
-                }
-                break;
+                exit(1);//error irrecuperable
             }
         }
         pid = fork();
         if(pid < 0){ // ha habido un error al crear el hijo
             fprintf(stderr,"Error en el fork: %s\n",strerror(errno));
-            if(anterior != -1){//*
-                close(anterior);//*
-            }//*
-            if(i < linea -> ncommands - 1){
-                close(tubo[0]);
-                close(tubo[1]);
-            }
-            break;
+            exit(1);//error irrecuperable
         }
         else if(pid == 0){
             if(linea -> background){
@@ -388,8 +378,7 @@ void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado){
     trabajos[contadorTrabajos].texto = strdup(texto);
     if(trabajos[contadorTrabajos].texto == NULL){
         fprintf(stderr,"Error de memoria: %s\n",strerror(errno));
-        free(pids);
-        return;
+        exit(1);//error irrecuperable
     }
     trabajos[contadorTrabajos].id = siguienteId;
     trabajos[contadorTrabajos].pids = pids;
