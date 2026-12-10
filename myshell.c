@@ -16,15 +16,15 @@
 
 typedef struct{
     int id;
-    pid_t *pids;
-    int numPids;
+    pid_t *pids; //array con los PIDS de los procesos
+    int numPids; //nº de procesos que tiene el trabajo
     int vivos;
-    char *texto;
+    char *texto; //linea que escribe el usuario
     int estado;
 } tTrabajo;
 tTrabajo trabajos[MAXTRABAJOS];
 int contadorTrabajos = 0;
-int siguienteId = 1;
+int siguienteId = 1; //numero que se le dará al siguiente trabajo
 int flagFg = 0;//como se usa en varios sitios tiene que ser global  
 
 void directorSenal(int sig);
@@ -37,12 +37,13 @@ void anadirTrabajo(pid_t *pids, int numPids, char *texto, int estado);
 void revisarTrabajos();
 
 int main(void){
-    char buffer [SIZE];
-    tline *linea;
+    char buffer [SIZE]; //utilizado para guardar la linea
+    tline *linea; //linea analizada por tokenize
     size_t len;
     int i;
-    signal(SIGINT,directorSenal);//
-    signal(SIGTSTP,directorSenal);//
+
+    signal(SIGINT,directorSenal);
+    signal(SIGTSTP,directorSenal);
     printf("msh> ");
     fflush(stdout);
     while(fgets(buffer,SIZE,stdin) != NULL){
