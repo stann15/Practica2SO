@@ -48,8 +48,8 @@ int main(void){
     fflush(stdout);
     while(fgets(buffer,SIZE,stdin) != NULL){
         len = strlen(buffer);//cuenta los carácteres de la línea que hemos recibido por medio de fgets 
-        if (len > 0 && buffer[len - 1] == '\n') {
-            buffer[len - 1]='\0';
+        if (len > 0 && buffer[len - 1] == '\n'){
+            buffer[len - 1]='\0'; //quitamos el salto de linea por si luego hay que mostrarlo
         }
         linea = tokenize(buffer);
         if(linea != NULL && linea -> ncommands > 0){//si es exit,cd,umask entra en el si no es un mandato externo
@@ -76,23 +76,23 @@ int main(void){
         printf("msh> ");
         fflush(stdout);
     }
-    for(i = 0; i < contadorTrabajos; i++){
+    for(i = 0; i < contadorTrabajos; i++){ //liberamos memoria antes de salir
         free(trabajos[i].pids);
         free(trabajos[i].texto);
-    }
+    }   
     return 0;
 }
 
 void mandatoExt(tline *linea, char *texto){
-    pid_t pid;
-    int fd;
-    pid_t *pids;
+    pid_t pid; // nos indica si el hijo se ha creado bien
+    int fd; // nos indica si el fichero se ha abierto bien
+    pid_t *pids; // array dinamico con los Pids de los hijos
     int tubo[2];//extremo de lectura y extremo escritura
     int anterior;
     int i;// lo usamos para recorrer
     int estado;
-    int parado; // 1 si se hace ctr+z
-    int numProcesos;
+    int parado; // 1 si se hace ctrl+z
+    int numProcesos; //numero de hijos creados
 
     for(i = 0; i < linea -> ncommands; i++){//vamos recorriendo todos los mandatos para ver si existen
         if(linea -> commands[i].filename == NULL){ // el mandato no existe
@@ -102,8 +102,8 @@ void mandatoExt(tline *linea, char *texto){
     }
     pids = (pid_t *) malloc(linea -> ncommands * sizeof(pid_t));//reservamos el hueco para guardar los pids de los hijos
     if(pids == NULL){
-        fprintf(stderr,"Error de memoria\n");//si ha ahbido un error de al reservar memoria
-        exit(1);//erro irrecuperable
+        fprintf(stderr,"Error de memoria\n");//si ha habido un error de al reservar memoria
+        exit(1);//error irrecuperable
     }
     if(linea -> background == 0){
            flagFg = 1;
