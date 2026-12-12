@@ -105,7 +105,7 @@ void mandatoExt(tline *linea, char *texto){
         fprintf(stderr,"Error de memoria\n");//si ha habido un error de al reservar memoria
         exit(1);//error irrecuperable
     }
-    if(linea -> background == 0){
+    if(linea -> background == 0){ //se ejecuta en primer plano
            flagFg = 1;
     }
     anterior = -1; // el primer mandato no tiene tuberia anterior
@@ -122,15 +122,15 @@ void mandatoExt(tline *linea, char *texto){
             exit(1);//error irrecuperable
         }
         else if(pid == 0){
-            if(linea -> background){
-                signal(SIGINT,SIG_IGN);//
-                signal(SIGTSTP,SIG_IGN);//
+            if(linea -> background){ 
+                signal(SIGINT,SIG_IGN);//ignoramos ctrl+c
+                signal(SIGTSTP,SIG_IGN);// ignoramos ctrl+z
             }
             else{
-                signal(SIGINT,SIG_DFL);//
-                signal(SIGTSTP,SIG_DFL);//
+                signal(SIGINT,SIG_DFL);
+                signal(SIGTSTP,SIG_DFL);
             }
-            if(i == 0 && linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada //*
+            if(i == 0 && linea -> redirect_input != NULL){ // hay un fichero al que dirige la entrada 
                 fd = open(linea -> redirect_input, O_RDONLY);
                 if(fd == -1){ // ha habido un error abriendo el fichero
                     fprintf(stderr,"%s: Error. %s\n",linea -> redirect_input, strerror(errno));
@@ -139,16 +139,16 @@ void mandatoExt(tline *linea, char *texto){
                 dup2(fd, 0); //redirigimos la lectura
                 close(fd);
             }
-            if(anterior != -1){//
+            if(anterior != -1){//leemos el pipe de detras
                 dup2(anterior, 0);
                 close(anterior);
-            }//*
-            if(i < linea -> ncommands - 1){//
+            }
+            if(i < linea -> ncommands - 1){// dirigimos al siguiente pipe
                 dup2(tubo[1], 1);
                 close(tubo[0]);
                 close(tubo[1]);
-            }//*
-            else{//*
+            }
+            else{
                 if(linea -> redirect_output != NULL){ // hay un fichero al que dirige la salida
                     fd = open(linea -> redirect_output, O_WRONLY | O_CREAT | O_TRUNC, 0644);
                     if(fd == -1){
@@ -167,20 +167,21 @@ void mandatoExt(tline *linea, char *texto){
                     dup2(fd, 2); //redirigimos el error
                     close(fd);
                 }
-            }//*
-            execv(linea -> commands[i].filename, linea -> commands[i].argv);//
+            }
+            execv(linea -> commands[i].filename, linea -> commands[i].argv);//convertimos el hijo en el mandato
+            // se ejecutan solo si falla "execv"
             fprintf(stderr,"Error: %s\n",strerror(errno));
             exit(1);
         }
         else{
-            pids[i] = pid;//
-            if(anterior != -1){
-                close(anterior);
-            }//*
-            if(i < linea -> ncommands - 1){
+            pids[i] = pid; // guardamos el PID del hijo
+            if(anterior != -1){ // el hijo ya tiene la copia del pipe
+                close(anterior); 
+            }
+            if(i < linea -> ncommands - 1){ // la shell cierra el pipe de escritura
                 close(tubo[1]);
-                anterior = tubo[0];
-            }//*
+                anterior = tubo[0]; // guardamos el pipe de lectura
+            }
         }
     }
     if(linea -> background){
